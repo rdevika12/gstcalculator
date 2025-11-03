@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MRP Discount GST Calculator</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    font-family:"Poppins",sans-serif;
+    background:linear-gradient(135deg,#3182a5,#50a1bd,#3fb2e4);
+    color:#fff;
+    display:flex;justify-content:center;align-items:center;
+    min-height:100vh;padding:20px;
+  }
+  .card{
+    background:rgba(20,20,20,0.85);
+    border:1px solid rgba(255,255,255,0.1);
+    backdrop-filter:blur(15px);
+    border-radius:18px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.5);
+    width:100%;max-width:420px;padding:25px;
+    animation:fadeIn 1s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+  h2{text-align:center;color:#00e5ff;margin-bottom:20px;font-weight:700;text-shadow:0 0 10px #00e5ff;}
+  .input-group{margin-bottom:18px;}
+  label{display:block;font-weight:600;margin-bottom:5px;color:#fff;}
+  input[type="number"]{
+    width:100%;padding:10px 12px;font-size:16px;
+    border:2px solid transparent;border-radius:10px;
+    background:#1e1e1e;color:#fff;
+    transition:0.3s;
+  }
+  input:focus{
+    border-color:#00e5ff;
+    box-shadow:0 0 12px #00e5ff;
+    outline:none;
+  }
+  input[readonly]{background:#333;}
+  .error{color:#ff5252;font-size:13px;margin-top:4px;height:15px;}
+  .buttons{display:flex;gap:10px;margin-top:20px;}
+  button{
+    flex:1;padding:12px;font-size:16px;font-weight:600;
+    border:none;border-radius:10px;cursor:pointer;
+    transition:0.3s;color:#fff;
+  }
+  #calcBtn{
+    background:linear-gradient(90deg,#00c6ff,#0072ff);
+    box-shadow:0 0 10px #00c6ff;
+  }
+  #calcBtn:hover{box-shadow:0 0 20px #00c6ff;}
+  #resetBtn{
+    background:linear-gradient(90deg,#ff512f,#dd2476);
+    box-shadow:0 0 10px #ff3366;
+  }
+  #resetBtn:hover{box-shadow:0 0 20px #ff3366;}
+  .result-box{
+    margin-top:20px;display:none;
+    background:rgba(0,255,255,0.1);
+    border:1px solid rgba(0,255,255,0.3);
+    border-radius:12px;padding:12px;
+    box-shadow:0 0 15px rgba(0,255,255,0.3);
+  }
+  .result-box p{margin:6px 0;font-weight:600;color:#80ffea;}
+  strong{color:#00ff99;text-shadow:0 0 10px #00ff99;}
+  @media(max-width:500px){
+    .card{padding:18px;}
+    input{font-size:15px;}
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>MRP - Discount - GST Calculator</h2>
+
+  <div class="input-group">
+    <label for="mrp">MRP (₹)</label>
+    <input id="mrp" type="number" min="0" max="40000" placeholder="Max ₹40000" data-index="0">
+    <div id="err-mrp" class="error"></div>
+  </div>
+
+  <div class="input-group">
+    <label for="discount">Discount (%)</label>
+    <input id="discount" type="number" min="0" max="20" placeholder="Max 20%" data-index="1">
+    <div id="err-discount" class="error"></div>
+  </div>
+
+  <div class="input-group">
+    <label for="gst">GST (%)</label>
+    <input id="gst" type="number" min="0" max="28" placeholder="Max 28%" data-index="2">
+    <div id="err-gst" class="error"></div>
+  </div>
+
+  <div class="buttons">
+    <button id="calcBtn">Calculate</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <div id="result" class="result-box">
+    <p>Discounted Price: ₹<span id="discounted">0.00</span></p>
+    <p>GST Amount: ₹<span id="gstAmount">0.00</span></p>
+    <p><strong>Total Price: ₹<span id="total">0.00</span></strong></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const LIMITS={mrp:40000,discount:20,gst:28};
+  const mrp=document.getElementById("mrp");
+  const discount=document.getElementById("discount");
+  const gst=document.getElementById("gst");
+  const errMrp=document.getElementById("err-mrp");
+  const errDiscount=document.getElementById("err-discount");
+  const errGst=document.getElementById("err-gst");
+  const discounted=document.getElementById("discounted");
+  const gstAmount=document.getElementById("gstAmount");
+  const total=document.getElementById("total");
+  const resultBox=document.getElementById("result");
+  const calcBtn=document.getElementById("calcBtn");
+  const resetBtn=document.getElementById("resetBtn");
+  const inputs=[mrp,discount,gst];
+
+  inputs.forEach(inp=>{
+    inp.addEventListener("input",()=>{
+      const max=Number(inp.max);
+      if(Number(inp.value)>max){inp.value=max;}
+    });
+  });
+
+  function setError(el,msg){
+    if(el===mrp) errMrp.textContent=msg;
+    if(el===discount) errDiscount.textContent=msg;
+    if(el===gst) errGst.textContent=msg;
+  }
+  function clearError(el){
+    if(el===mrp) errMrp.textContent="";
+    if(el===discount) errDiscount.textContent="";
+    if(el===gst) errGst.textContent="";
+  }
+
+  function validate(el){
+    clearError(el);
+    const val=el.value.trim();
+    if(val===""||isNaN(val)){
+      setError(el,"Please enter a valid number");
+      return false;
+    }
+    const num=Number(val);
+    if(num<0){setError(el,"Negative values not allowed");return false;}
+    if(el===mrp && num>LIMITS.mrp){setError(el,"MRP cannot exceed ₹40000");return false;}
+    if(el===discount && num>LIMITS.discount){setError(el,"Discount cannot exceed 20%");return false;}
+    if(el===gst && num>LIMITS.gst){setError(el,"GST cannot exceed 28%");return false;}
+    return true;
+  }
+
+  function calculate(){
+    const ok=inputs.every(validate);
+    if(!ok) return;
+    const m=Number(mrp.value);
+    const d=Number(discount.value);
+    const g=Number(gst.value);
+    const discountedVal=m-(m*d/100);
+    const gstVal=discountedVal*g/100;
+    const totalVal=discountedVal+gstVal;
+    discounted.textContent=discountedVal.toFixed(2);
+    gstAmount.textContent=gstVal.toFixed(2);
+    total.textContent=totalVal.toFixed(2);
+    resultBox.style.display='block';
+  }
+
+  function focusNext(current){
+    const idx=Number(current.dataset.index);
+    const next=inputs[idx+1];
+    if(next) next.focus();
+  }
+
+  function focusPrev(current){
+    const idx=Number(current.dataset.index);
+    const prev=inputs[idx-1];
+    if(prev) prev.focus();
+  }
+
+  // Enter → Next | Shift → Previous
+  inputs.forEach(inp=>{
+    inp.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){
+        e.preventDefault();
+        if(validate(this)){
+          if(this.id==="gst"){calculate();}
+          else focusNext(this);
+        }else this.focus();
+      }
+      if(e.key==="Shift"){
+        e.preventDefault();
+        focusPrev(this);
+      }
+    });
+    inp.addEventListener("blur",()=>validate(inp));
+    inp.addEventListener("focus",function(){
+      const idx=Number(this.dataset.index);
+      for(let i=0;i<idx;i++){
+        if(!validate(inputs[i])){inputs[i].focus();return;}
+      }
+    });
+  });
+
+  calcBtn.addEventListener("click",calculate);
+  resetBtn.addEventListener("click",()=>{
+    inputs.forEach(i=>{i.value='';clearError(i);});
+    discounted.textContent="0.00";
+    gstAmount.textContent="0.00";
+    total.textContent="0.00";
+    resultBox.style.display='none';
+    mrp.focus();
+  });
+
+})();
+</script>
+</body>
+</html>
